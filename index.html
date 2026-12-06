@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Trailer</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:sans-serif}
+iframe{position:absolute;inset:0;border:0;width:100%;height:100%;transition:transform .25s}
+body.zoom iframe{transform:scale(1.33)}
+#h{position:fixed;top:28px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;font-size:22px;transition:opacity .6s;z-index:2}
+#h.off{opacity:0}</style></head>
+<body><div id="h">חזור — חזרה לאפליקציה · למעלה — הגדלה</div><script>
+/* IPTV Max (Samsung) trailer page. YouTube plays only when the top page is a web page,
+   so the app opens this page in its own window and Back returns to the app. */
+var id = (location.hash.match(/v=([A-Za-z0-9_-]{11})/) || [])[1], done = false;
+function back() { if (done) return; done = true; history.length > 1 ? history.back() : window.close(); }
+var f = document.createElement("iframe");
+f.allow = "autoplay; encrypted-media"; f.referrerPolicy = "strict-origin-when-cross-origin";
+if (id) { f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&playsinline=1&controls=0&enablejsapi=1&hl=he&origin=" + encodeURIComponent(location.origin); document.body.appendChild(f); }
+else back();
+/* the player says when the trailer ends (state 0) */
+f.onload = function () { f.contentWindow.postMessage('{"event":"listening","id":1}', "*"); };
+addEventListener("message", function (e) {
+  try { var d = JSON.parse(e.data); if (d.info && d.info.playerState === 0) back(); } catch (x) {}
+});
+var cmd = function (c) { f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: "command", func: c, args: [] }), "*"); }, paused = false;
+addEventListener("keydown", function (e) {
+  var k = e.keyCode;
+  if (k === 10009 || k === 8 || k === 27) { e.preventDefault(); back(); }
+  else if (k === 38) { document.body.classList.toggle("zoom"); }
+  else if (k === 13 || k === 10252 || k === 415 || k === 19) { paused = !paused; cmd(paused ? "pauseVideo" : "playVideo"); }
+});
+try { tizen.tvinputdevice.registerKey("MediaPlayPause"); } catch (x) {}
+setTimeout(function () { document.getElementById("h").className = "off"; }, 5000);
+</script></body></html>
